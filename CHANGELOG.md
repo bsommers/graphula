@@ -32,6 +32,9 @@ All notable changes to Graphula are recorded in this file.
 - `tune2d` counted a cell by evaluating every record at one point of it, the vertex centroid. When that point lay on a line where an `==` holds, the whole cell could be reported with a count that is true only on that line. A cell's count now comes from the classes of the regimes that cover the cell (finding R13 in `docs/DESIGN.md` §3).
 - `atlas`, `atlas2d` and every command built on them now give an `and` or an `or` the outcome `eval` gives at the same point. In `v0.1.0` the regime engine could report the outcome of an operand that `eval` never reached, so `atlas` and `eval` could disagree at one point, and the answer of `eval --axis` at a fixed point could change with the sweep window (finding R12 in `docs/DESIGN.md`). Both now follow the rule described under Changed, and a regime and `eval` list the same active branches and citations for a condition.
 
+### Security
+- `crates/graphula-core` (`html.rs`): HTML-escape every inspector field at the `innerHTML` sink in all four exported pages (`export-html` 1D/2D, `tune --html`, `tune2d --html`). Output ids, branch ids, `citations`, and labeled record ids from untrusted graphs or JSONL could previously inject script into an exported page when opened in a browser; `json_escape` only protected the enclosing `<script>` element. Regression test `html_inspectors_escape_untrusted_strings_at_innerhtml_sink`.
+
 ## [0.1.0] — 2026-11-30
 
 First public tagged release (`M0`–`M5` verified locally via `sh hack/ci.sh` and in GitHub Actions on Linux, macOS, and `wasm32`).

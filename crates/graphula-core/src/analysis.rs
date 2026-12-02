@@ -245,6 +245,13 @@ pub(crate) fn record_context(kind: &str, line: usize, obj: &BTreeMap<String, Jso
     }
 }
 
+pub(crate) fn duplicate_id_error(kind: &str, id: &str, first: usize, second: usize) -> CoreError {
+    CoreError::InvalidInput(format!(
+        "{} JSONL: duplicate record id '{}' on lines {} and {}",
+        kind, id, first, second
+    ))
+}
+
 /// Fail-closed record parse: rejects unknown top-level keys and non-object
 /// `params`/`circumstances`, then builds the exact `StateInput`.
 pub(crate) fn parse_record_state(
@@ -327,6 +334,7 @@ pub(crate) fn parse_record_state(
 
 pub fn parse_batch_jsonl(jsonl: &str) -> Result<Vec<BatchRecord>, CoreError> {
     let mut records = Vec::new();
+    let mut seen_ids: BTreeMap<String, usize> = BTreeMap::new();
     for (idx, raw_line) in jsonl.lines().enumerate() {
         let line = raw_line.trim();
         if line.is_empty() {
@@ -349,6 +357,9 @@ pub fn parse_batch_jsonl(jsonl: &str) -> Result<Vec<BatchRecord>, CoreError> {
         };
         let ctx = record_context("batch", idx + 1, obj);
         let state = parse_record_state(obj, &ctx)?;
+        if let Some(first) = seen_ids.insert(id.clone(), idx + 1) {
+            return Err(duplicate_id_error("batch", &id, first, idx + 1));
+        }
         records.push(BatchRecord { id, state });
     }
     Ok(records)

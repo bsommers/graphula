@@ -65,7 +65,7 @@ cargo run -p graphula-cli -- batch fixtures/web-categorization.json \
 | `params` | object | Numeric inputs: exact decimal strings, integers, or `null` (missing). JSON floats are rejected. |
 | `expected` | object | Ground-truth labels used by `calibrate`/`tune`/`tune2d`; `batch` accepts and ignores it so one labeled corpus can be reused. |
 
-Malformed records fail closed instead of silently evaluating with graph defaults. These are rejected with an error naming the line number (and the record id when present): any other top-level key (for example a typo such as `param`), a `params` or `circumstances` value that is not a JSON object, and (see below) duplicate ids. Blank lines are skipped but still count toward line numbers.
+Malformed records fail closed instead of silently evaluating with graph defaults. These are rejected with an error naming the line number (and the record id when present): any other top-level key (for example a typo such as `param`), a `params` or `circumstances` value that is not a JSON object, and a duplicate `id` (reported with both line numbers; ids generated for rows without one, such as `row-3`, count too). Blank lines are skipped but still count toward line numbers.
 
 ## 4. Export an interactive 2D decision-polygon map with counterfactual arrow (`export-html`)
 

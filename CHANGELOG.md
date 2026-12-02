@@ -34,6 +34,7 @@ All notable changes to Graphula are recorded in this file.
 
 ### Fixed
 - `graphula-core`/`graphula-ffi`: batch and labeled JSONL readers now fail closed on a non-object `params`/`circumstances` and on unknown top-level keys (accepted: `id`, `circumstances`, `params`, `expected`), naming the 1-based line and record id, instead of silently evaluating with graph defaults. FFI labeled `records` now share the same strict parser.
+- `graphula-core`: duplicate record ids in batch and labeled JSONL are now rejected with an error naming the id and both line numbers; previously `calibrate --compare` keyed per-row correctness by id, so duplicates overwrote each other in the `fixed`/`regressed`/`still_wrong` lists.
 
 ## [0.1.0] — 2026-11-30
 

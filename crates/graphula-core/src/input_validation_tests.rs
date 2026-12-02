@@ -51,3 +51,27 @@ fn documented_keys_still_parse_in_both_readers() {
     assert_eq!(parse_batch_jsonl(line).unwrap().len(), 1);
     assert_eq!(parse_labeled_jsonl(line).unwrap().len(), 1);
 }
+
+#[test]
+fn duplicate_ids_are_rejected_with_both_lines() {
+    let src = "{\"id\":\"d\",\"params\":{}}\n{\"id\":\"e\"}\n\n{\"id\":\"d\"}";
+    for e in [batch_err(src), labeled_err(src)] {
+        assert!(e.contains("duplicate") && e.contains("'d'"), "{e}");
+        assert!(e.contains("lines 1 and 4"), "{e}");
+    }
+}
+
+#[test]
+fn explicit_id_colliding_with_generated_row_id_is_rejected() {
+    let e = batch_err("{}\n{\"id\":\"row-1\"}");
+    assert!(e.contains("'row-1'") && e.contains("lines 1 and 2"), "{e}");
+}
+
+#[test]
+fn labeled_duplicate_ids_with_expected_are_rejected() {
+    // calibrate --graph-b keys fixed/regressed lists by id, so duplicates must never reach it.
+    let e = labeled_err(
+        "{\"id\":\"x\",\"expected\":{\"o\":\"a\"}}\n{\"id\":\"x\",\"expected\":{\"o\":\"b\"}}",
+    );
+    assert!(e.contains("lines 1 and 2"), "{e}");
+}

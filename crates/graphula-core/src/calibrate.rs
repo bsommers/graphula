@@ -4,7 +4,9 @@ use graphula_ir::{
     parse_json, FormulaGraph, JsonValue, Outcome, Rational, ValueType, WideRational,
 };
 
-use crate::analysis::{parse_record_state, rank_axes, record_context, RankAxesReport};
+use crate::analysis::{
+    duplicate_id_error, parse_record_state, rank_axes, record_context, RankAxesReport,
+};
 use crate::engine::{discretize_1d, eval_point, select_outputs, StateInput};
 use crate::html::format_human_rational;
 use crate::optimize::{flip_1d, Constraint};
@@ -46,6 +48,7 @@ pub struct LabeledRecord {
 
 pub fn parse_labeled_jsonl(jsonl: &str) -> Result<Vec<LabeledRecord>, CoreError> {
     let mut records = Vec::new();
+    let mut seen_ids: BTreeMap<String, usize> = BTreeMap::new();
     for (idx, raw_line) in jsonl.lines().enumerate() {
         let line = raw_line.trim();
         if line.is_empty() {
@@ -69,6 +72,9 @@ pub fn parse_labeled_jsonl(jsonl: &str) -> Result<Vec<LabeledRecord>, CoreError>
         };
         let ctx = record_context("labeled", idx + 1, obj);
         let state = parse_record_state(obj, &ctx)?;
+        if let Some(first) = seen_ids.insert(id.clone(), idx + 1) {
+            return Err(duplicate_id_error("labeled", &id, first, idx + 1));
+        }
         let mut expected = BTreeMap::new();
         if let Some(exp_val) = obj.get("expected") {
             match exp_val {

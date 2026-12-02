@@ -591,6 +591,23 @@ pub(crate) fn guard_json<F: FnOnce() -> String>(f: F) -> String {
     }
 }
 
+/// Validates a (ptr, len) UTF-8 buffer supplied by a WASM host.
+/// A null pointer is rejected; a zero length yields an empty string.
+///
+/// # Safety
+/// If `ptr` is non-null it must be valid for reads of `len` bytes.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+pub(crate) unsafe fn read_utf8<'a>(ptr: *const u8, len: usize) -> Result<&'a str, String> {
+    if ptr.is_null() {
+        return Err("null input pointer".to_string());
+    }
+    if len == 0 {
+        return Ok("");
+    }
+    let slice = std::slice::from_raw_parts(ptr, len);
+    std::str::from_utf8(slice).map_err(|e| format!("invalid UTF-8: {}", e))
+}
+
 unsafe fn from_c_str<'a>(ptr: *const c_char) -> Result<&'a str, String> {
     if ptr.is_null() {
         return Err("null C string pointer".to_string());
@@ -759,8 +776,7 @@ mod wasm_abi {
     }
 
     unsafe fn read_slice(ptr: *const u8, len: usize) -> Result<&'static str, String> {
-        let slice = std::slice::from_raw_parts(ptr, len);
-        std::str::from_utf8(slice).map_err(|e| format!("invalid UTF-8: {}", e))
+        read_utf8(ptr, len)
     }
 
     #[no_mangle]
@@ -1018,6 +1034,18 @@ mod tests {
     #[test]
     fn free_string_tolerates_null() {
         unsafe { graphula_free_string(std::ptr::null_mut()) };
+    }
+
+    #[test]
+    fn read_utf8_rejects_null_and_handles_empty() {
+        unsafe {
+            assert!(read_utf8(std::ptr::null(), 0).is_err());
+            assert!(read_utf8(std::ptr::null(), 8).is_err());
+            let b = b"x";
+            assert_eq!(read_utf8(b.as_ptr(), 0), Ok(""));
+            assert_eq!(read_utf8(b.as_ptr(), 1), Ok("x"));
+            assert!(read_utf8([0xffu8].as_ptr(), 1).is_err());
+        }
     }
 
     fn max_cells_req(max_cells: &str) -> (String, String) {

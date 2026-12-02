@@ -75,3 +75,20 @@ fn labeled_duplicate_ids_with_expected_are_rejected() {
     );
     assert!(e.contains("lines 1 and 2"), "{e}");
 }
+
+#[test]
+fn format_pct_still_formats_normal_values() {
+    use crate::format_pct;
+    use graphula_ir::Rational;
+    assert_eq!(format_pct(Rational::new(1, 3).unwrap()), "33.33%");
+    assert_eq!(format_pct(Rational::ZERO), "0.00%");
+}
+
+#[test]
+fn format_pct_unrepresentable_is_not_zero() {
+    use crate::format_pct;
+    use graphula_ir::Rational;
+    let s = format_pct(Rational::from_int(i128::MAX / 2));
+    assert_eq!(s, "n/a");
+    assert_ne!(s, "0.00%");
+}

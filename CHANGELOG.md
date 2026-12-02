@@ -33,8 +33,11 @@ All notable changes to Graphula are recorded in this file.
 - `atlas`, `atlas2d` and every command built on them now give an `and` or an `or` the outcome `eval` gives at the same point. In `v0.1.0` the regime engine could report the outcome of an operand that `eval` never reached, so `atlas` and `eval` could disagree at one point, and the answer of `eval --axis` at a fixed point could change with the sweep window (finding R12 in `docs/DESIGN.md`). Both now follow the rule described under Changed, and a regime and `eval` list the same active branches and citations for a condition.
 
 ### Fixed
+
+- `and` and `or` in the regime engine (`atlas`, `atlas2d`, and every command built on them) now evaluate left to right, as the direct point evaluator always has. Before this fix, an operand that was `unresolved` or `outside_scope` could override an earlier operand that had already decided the result, so `atlas` and `eval` could disagree at the same point, and the answer of `eval --axis` at a fixed point could change with the sweep window. A regime also listed the active branches and citations of operands that were never consulted. It now lists only those of the operands that were consulted, as `eval` does, so some regimes list fewer than before. `spec/graphula-v1.md` states the rule under "Outcomes in conditions".
 - `graphula-core`/`graphula-ffi`: batch and labeled JSONL readers now fail closed on a non-object `params`/`circumstances` and on unknown top-level keys (accepted: `id`, `circumstances`, `params`, `expected`), naming the 1-based line and record id, instead of silently evaluating with graph defaults. FFI labeled `records` now share the same strict parser.
 - `graphula-core`: duplicate record ids in batch and labeled JSONL are now rejected with an error naming the id and both line numbers; previously `calibrate --compare` keyed per-row correctness by id, so duplicates overwrote each other in the `fixed`/`regressed`/`still_wrong` lists.
+- `graphula-core`: `format_pct` printed `0.00%` when the `* 100` percentage computation overflowed `i128`; it now returns `n/a` (still valid in HTML text and JSON strings) so an unrepresentable value is never shown as zero.
 
 ## [0.1.0] — 2026-11-30
 

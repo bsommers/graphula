@@ -318,9 +318,16 @@ const DEFAULT_LIMITS: OracleLimits = OracleLimits {
     max_stderr: ORACLE_MAX_STDERR_BYTES,
 };
 
-/// Reads `r` to EOF keeping at most `cap` bytes. Sets `over` and stops reading if more than
-/// `cap` bytes arrive (the caller then kills the child).
-fn read_capped<R: Read>(mut r: R, cap: usize, over: &AtomicBool) -> std::io::Result<Vec<u8>> {
+/// Reads `r` to EOF keeping at most `cap` bytes. If more than `cap` bytes arrive it sets
+/// `over`; it then stops reading (`drain_excess == false`, the caller kills the child) or keeps
+/// draining and discarding the excess (`drain_excess == true`, so the child never blocks on a
+/// full pipe and the truncated text is still returned).
+fn read_capped<R: Read>(
+    mut r: R,
+    cap: usize,
+    over: &AtomicBool,
+    drain_excess: bool,
+) -> std::io::Result<Vec<u8>> {
     let mut buf = Vec::new();
     let mut chunk = [0u8; 16 * 1024];
     loop {
@@ -332,7 +339,12 @@ fn read_capped<R: Read>(mut r: R, cap: usize, over: &AtomicBool) -> std::io::Res
         };
         if buf.len() + n > cap {
             over.store(true, Ordering::SeqCst);
-            return Ok(buf);
+            if !drain_excess {
+                return Ok(buf);
+            }
+            let keep = cap - buf.len();
+            buf.extend_from_slice(&chunk[..keep]);
+            continue;
         }
         buf.extend_from_slice(&chunk[..n]);
     }
@@ -403,13 +415,13 @@ fn invoke_oracle_batch_with(
     let o_over = Arc::clone(&over);
     let max_stdout = limits.max_stdout;
     thread::spawn(move || {
-        let _ = otx.send(read_capped(stdout, max_stdout, &o_over));
+        let _ = otx.send(read_capped(stdout, max_stdout, &o_over, false));
     });
     let (etx, erx) = mpsc::channel();
     let e_over = Arc::new(AtomicBool::new(false));
     let max_stderr = limits.max_stderr;
     thread::spawn(move || {
-        let _ = etx.send(read_capped(stderr, max_stderr, &e_over));
+        let _ = etx.send(read_capped(stderr, max_stderr, &e_over, true));
     });
 
     let deadline = Instant::now() + limits.timeout;
@@ -1162,6 +1174,27 @@ mod tests {
         let r = guarded(move || invoke_oracle_batch_with("yes", &reqs(1), limits));
         let msg = format!("{}", r.unwrap_err());
         assert!(msg.contains("exceeded"), "{}", msg);
+    }
+
+    #[test]
+    fn noisy_stderr_is_truncated_not_blocking() {
+        // ~4 MiB of stderr from the oracle process itself against a 1 KiB retention cap. The
+        // excess must be drained and dropped: closing the pipe early would kill a chatty but
+        // otherwise healthy oracle with SIGPIPE instead of letting it finish (exit 3 here).
+        let limits = OracleLimits {
+            max_stderr: 1024,
+            ..FAST
+        };
+        let cmd =
+            "i=0; while [ $i -lt 4096 ]; do printf '%01023d\\n' 0 >&2; i=$((i+1)); done; exit 3";
+        let r = guarded(move || invoke_oracle_batch_with(cmd, &reqs(1), limits));
+        let msg = format!("{}", r.unwrap_err());
+        assert!(msg.contains("exit status: 3"), "{}", msg);
+        assert!(
+            msg.len() < 4096,
+            "stderr not truncated: {} bytes",
+            msg.len()
+        );
     }
 
     #[test]

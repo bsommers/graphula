@@ -155,9 +155,10 @@ pub fn cmd_optimize2d(args: &[String]) -> Result<i32, String> {
                 )
             }
             "--max-cells" => {
-                max_cells = next_arg(args, &mut i, "--max-cells")?
-                    .parse::<usize>()
-                    .map_err(|_| "--max-cells expects a positive integer".to_string())?;
+                max_cells = crate::parse_max_cells(
+                    next_arg(args, &mut i, "--max-cells")?,
+                    graphula_core::MAX_CELLS_CEILING,
+                )?;
             }
             "--maximize" => {
                 objective = Some(next_arg(args, &mut i, "--maximize")?.to_string());
@@ -391,9 +392,10 @@ pub fn cmd_flip2d(args: &[String]) -> Result<i32, String> {
                 )
             }
             "--max-cells" => {
-                max_cells = next_arg(args, &mut i, "--max-cells")?
-                    .parse::<usize>()
-                    .map_err(|_| "--max-cells expects a positive integer".to_string())?;
+                max_cells = crate::parse_max_cells(
+                    next_arg(args, &mut i, "--max-cells")?,
+                    graphula_core::MAX_CELLS_CEILING,
+                )?;
             }
             "--target" | "-t" => raw_targets.push(next_arg(args, &mut i, "--target")?.to_string()),
             "--circumstance" | "-c" => {
@@ -610,9 +612,10 @@ pub fn cmd_export_html(args: &[String]) -> Result<(), String> {
                 )
             }
             "--max-cells" => {
-                max_cells = next_arg(args, &mut i, "--max-cells")?
-                    .parse::<usize>()
-                    .map_err(|_| "--max-cells expects a positive integer".to_string())?;
+                max_cells = crate::parse_max_cells(
+                    next_arg(args, &mut i, "--max-cells")?,
+                    graphula_core::MAX_CELLS_CEILING,
+                )?;
             }
             "--maximize" => {
                 objective = Some(next_arg(args, &mut i, "--maximize")?.to_string());

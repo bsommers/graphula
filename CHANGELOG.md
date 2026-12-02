@@ -32,6 +32,8 @@ All notable changes to Graphula are recorded in this file.
 - `tune2d` counted a cell by evaluating every record at one point of it, the vertex centroid. When that point lay on a line where an `==` holds, the whole cell could be reported with a count that is true only on that line. A cell's count now comes from the classes of the regimes that cover the cell (finding R13 in `docs/DESIGN.md` §3).
 - `atlas`, `atlas2d` and every command built on them now give an `and` or an `or` the outcome `eval` gives at the same point. In `v0.1.0` the regime engine could report the outcome of an operand that `eval` never reached, so `atlas` and `eval` could disagree at one point, and the answer of `eval --axis` at a fixed point could change with the sweep window (finding R12 in `docs/DESIGN.md`). Both now follow the rule described under Changed, and a regime and `eval` list the same active branches and citations for a condition.
 
+- `spec/bil/`: proved bil reference model of the rational and piecewise-affine kernel (`kernel.bil`), Rust-generated differential vectors (`vectors.bil`, kept in sync by `crates/graphula-core/tests/bil_vectors.rs`), and `hack/bil.sh` (optional; skips without a `bil` binary).
+
 ## [0.1.0] — 2026-11-30
 
 First public tagged release (`M0`–`M5` verified locally via `sh hack/ci.sh` and in GitHub Actions on Linux, macOS, and `wasm32`).

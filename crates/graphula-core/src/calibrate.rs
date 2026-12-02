@@ -4,7 +4,7 @@ use graphula_ir::{
     parse_json, FormulaGraph, JsonValue, Outcome, Rational, ValueType, WideRational,
 };
 
-use crate::analysis::{rank_axes, RankAxesReport};
+use crate::analysis::{parse_record_state, rank_axes, record_context, RankAxesReport};
 use crate::engine::{discretize_1d, eval_point, select_outputs, StateInput};
 use crate::html::format_human_rational;
 use crate::optimize::{flip_1d, Constraint};
@@ -67,53 +67,8 @@ pub fn parse_labeled_jsonl(jsonl: &str) -> Result<Vec<LabeledRecord>, CoreError>
             Some(JsonValue::Str(s)) if !s.trim().is_empty() => s.clone(),
             _ => format!("row-{}", idx + 1),
         };
-        let mut state = StateInput::default();
-        if let Some(JsonValue::Object(cm)) = obj.get("circumstances") {
-            for (k, v) in cm {
-                match v {
-                    JsonValue::Str(s) => {
-                        state.circumstances.insert(k.clone(), s.clone());
-                    }
-                    _ => {
-                        return Err(CoreError::InvalidInput(format!(
-                            "labeled line {}: circumstance '{}' must be a string",
-                            idx + 1,
-                            k
-                        )))
-                    }
-                }
-            }
-        }
-        if let Some(JsonValue::Object(pm)) = obj.get("params") {
-            for (k, v) in pm {
-                match v {
-                    JsonValue::Null => {
-                        state.params.insert(k.clone(), None);
-                    }
-                    JsonValue::Str(s) => {
-                        state.params.insert(k.clone(), Some(Rational::parse_exact(s)?));
-                    }
-                    JsonValue::Int(n) => {
-                        state.params.insert(k.clone(), Some(Rational::from_int(*n)));
-                    }
-                    JsonValue::Float(raw) => {
-                        return Err(CoreError::InvalidInput(format!(
-                            "labeled line {}: floating-point literal '{}' is forbidden for param '{}'; encode exact decimals as strings",
-                            idx + 1,
-                            raw,
-                            k
-                        )))
-                    }
-                    _ => {
-                        return Err(CoreError::InvalidInput(format!(
-                            "labeled line {}: invalid value for param '{}'",
-                            idx + 1,
-                            k
-                        )))
-                    }
-                }
-            }
-        }
+        let ctx = record_context("labeled", idx + 1, obj);
+        let state = parse_record_state(obj, &ctx)?;
         let mut expected = BTreeMap::new();
         if let Some(exp_val) = obj.get("expected") {
             match exp_val {

@@ -30,7 +30,7 @@
   - Sort active axes by `(has_label_flip desc, normalized_label_flip_margin asc, normalized_any_boundary_margin asc, max_abs_slope desc, name asc)`.
 
 ### 2.3 Batch Corpus Evaluation & Drift Audit (`batch_eval`)
-- Parse JSONL lines strictly via `graphula_ir::parse_json` (rejecting floating-point JSON literals fail-closed).
+- Parse JSONL lines strictly via `graphula_ir::parse_json` (rejecting floating-point JSON literals fail-closed). Records accept only the keys `id`, `circumstances`, `params`, and `expected` (ignored by `batch`); unknown keys and non-object `params`/`circumstances` are errors naming the line and id.
 - Evaluate every record through `eval_point` once (or twice when comparing against `graph_b`), accumulating:
   - Per-output categorical distributions (`counts_a`, `counts_b`)
   - Exact transition matrix `(from_val -> to_val) -> count`

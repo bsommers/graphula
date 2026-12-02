@@ -56,6 +56,9 @@ pub use tune2d::{
 };
 
 #[cfg(test)]
+mod input_validation_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use graphula_ir::{FormulaGraph, Outcome, Rational};

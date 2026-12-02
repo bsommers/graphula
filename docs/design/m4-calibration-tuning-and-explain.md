@@ -14,7 +14,7 @@
 ## 2. Exact Algorithms
 
 ### 2.1 Ground-Truth Calibration & Forensics (`calibrate_corpus`)
-- **Input:** Labeled JSONL rows (`parse_labeled_jsonl`), each with `id`, `circumstances`, `params` (rejecting JSON floats fail-closed), and `expected` (`{ "<output_node>": "<sym_label>" }` or `{ "<output_node>": ["tag1", ...] }`).
+- **Input:** Labeled JSONL rows (`parse_labeled_jsonl`), each with `id`, `circumstances`, `params` (rejecting JSON floats fail-closed; non-object `params`/`circumstances` and unknown top-level keys are rejected with line and id), and `expected` (`{ "<output_node>": "<sym_label>" }` or `{ "<output_node>": ["tag1", ...] }`).
 - **Evaluation:** Evaluates every row once against `graph_a` (and `graph_b` when comparing).
 - **Exact rational metrics (`CalibrateMetrics`):**
   - Coverage counts: `determined`, `unresolved`, `outside_scope`.

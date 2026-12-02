@@ -300,6 +300,11 @@ pub const ORACLE_MAX_STDOUT_BYTES: usize = 64 * 1024 * 1024;
 /// for diagnostics, so this is deliberately small.
 pub const ORACLE_MAX_STDERR_BYTES: usize = 1024 * 1024;
 
+/// Hard ceiling for `probe --max-depth`. Work grows roughly as 2^depth, so larger values are
+/// rejected rather than silently running for ages. The CLI default is 8 and documented
+/// examples use 12.
+pub const MAX_PROBE_DEPTH: usize = 16;
+
 #[derive(Debug, Clone, Copy)]
 struct OracleLimits {
     timeout: Duration,
@@ -792,6 +797,12 @@ pub fn probe_oracle_1d(
     min_span: Rational,
     grid: Option<Rational>,
 ) -> Result<ProbeReport, CoreError> {
+    if max_depth > MAX_PROBE_DEPTH {
+        return Err(CoreError::InvalidRange(format!(
+            "probe --max-depth {} exceeds the hard ceiling of {}",
+            max_depth, MAX_PROBE_DEPTH
+        )));
+    }
     if lo >= hi {
         return Err(CoreError::InvalidRange(format!(
             "probe requires min ({}) < max ({})",
@@ -1153,5 +1164,35 @@ mod tests {
         let r = guarded(|| invoke_oracle_batch_with("echo boom >&2; exit 3", &reqs(1), FAST));
         let msg = format!("{}", r.unwrap_err());
         assert!(msg.contains("boom"), "{}", msg);
+    }
+
+    fn probe(
+        max_depth: usize,
+        hi: Rational,
+        grid: Option<Rational>,
+    ) -> Result<ProbeReport, CoreError> {
+        probe_oracle_1d(
+            "false",
+            "r",
+            "x",
+            Rational::from_int(0),
+            hi,
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+            "usd",
+            &BTreeMap::new(),
+            max_depth,
+            Rational::ONE,
+            grid,
+        )
+    }
+
+    #[test]
+    fn probe_depth_above_ceiling_is_rejected() {
+        let e = probe(MAX_PROBE_DEPTH + 1, Rational::from_int(100), None).unwrap_err();
+        assert!(matches!(e, CoreError::InvalidRange(_)));
+        // At the ceiling the request is accepted and only fails later (oracle `false`).
+        let e = probe(MAX_PROBE_DEPTH, Rational::from_int(100), None).unwrap_err();
+        assert!(matches!(e, CoreError::Oracle(_)));
     }
 }

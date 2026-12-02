@@ -860,7 +860,12 @@ pub fn probe_oracle_1d(
                 if k >= 4 {
                     let m = a.checked_add(Rational::from_int(k / 2).checked_mul(step)?)?;
                     let q1 = a.checked_add(Rational::from_int(k / 4).checked_mul(step)?)?;
-                    let three_k = 3 * k;
+                    let three_k = k.checked_mul(3).ok_or_else(|| {
+                        CoreError::InvalidRange(format!(
+                            "probe --grid span of {} steps overflows exact arithmetic",
+                            k
+                        ))
+                    })?;
                     let q3 = a.checked_add(Rational::from_int(three_k / 4).checked_mul(step)?)?;
                     batch_pts.extend([*a, q1, m, q3, *b]);
                     spans.push(SpanPlan::Continuous {
@@ -1194,5 +1199,12 @@ mod tests {
         // At the ceiling the request is accepted and only fails later (oracle `false`).
         let e = probe(MAX_PROBE_DEPTH, Rational::from_int(100), None).unwrap_err();
         assert!(matches!(e, CoreError::Oracle(_)));
+    }
+
+    #[test]
+    fn probe_grid_span_overflow_is_an_error_not_a_panic() {
+        let hi = Rational::from_int(i128::MAX / 2);
+        let e = probe(8, hi, Some(Rational::ONE)).unwrap_err();
+        assert!(format!("{}", e).contains("overflow"), "{}", e);
     }
 }

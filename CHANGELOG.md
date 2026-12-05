@@ -44,6 +44,10 @@ All notable changes to Graphula are recorded in this file.
 - Oracle invocations are bounded: a 60 s wall-clock timeout and a 64 MiB stdout cap (1 MiB stderr); the oracle process is killed and an error returned when either is exceeded.
 - `probe --max-depth` is rejected above a hard ceiling of 16, and `--grid` span arithmetic is checked (an overflow now returns an error instead of panicking in debug or wrapping in release).
 
+- `and` and `or` in the regime engine (`atlas`, `atlas2d`, and every command built on them) now evaluate left to right, as the direct point evaluator always has. Before this fix, an operand that was `unresolved` or `outside_scope` could override an earlier operand that had already decided the result, so `atlas` and `eval` could disagree at the same point, and the answer of `eval --axis` at a fixed point could change with the sweep window. A regime also listed the active branches and citations of operands that were never consulted. It now lists only those of the operands that were consulted, as `eval` does, so some regimes list fewer than before. `spec/graphula-v1.md` states the rule under "Outcomes in conditions".
+- `crates/graphula-core`: `first_match` evaluation is now iterative in both the 1D and 2D engines, so a graph with a very large `cases` array no longer overflows the stack; results, branch tags and cone-of-influence pruning are unchanged.
+- `crates/graphula-core`: 1D sweeps now fail closed with `SegmentLimitExceeded` once a single operation exceeds `MAX_SEGMENTS_1D` (1,000,000 segments), mirroring the 2D `--max-cells` guard.
+
 ## [0.1.0] — 2026-11-30
 
 First public tagged release (`M0`–`M5` verified locally via `sh hack/ci.sh` and in GitHub Actions on Linux, macOS, and `wasm32`).

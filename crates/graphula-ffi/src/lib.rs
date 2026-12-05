@@ -605,6 +605,32 @@ fn to_c_string_ptr(s: String) -> *mut c_char {
     }
 }
 
+/// Runs `f`, converting any panic into the standard JSON error envelope so
+/// that unwinding never crosses the `extern "C"` boundary.
+pub(crate) fn guard_json<F: FnOnce() -> String>(f: F) -> String {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
+        Ok(s) => s,
+        Err(_) => err_json("internal error: panic caught at FFI boundary"),
+    }
+}
+
+/// Validates a (ptr, len) UTF-8 buffer supplied by a WASM host.
+/// A null pointer is rejected; a zero length yields an empty string.
+///
+/// # Safety
+/// If `ptr` is non-null it must be valid for reads of `len` bytes.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+pub(crate) unsafe fn read_utf8<'a>(ptr: *const u8, len: usize) -> Result<&'a str, String> {
+    if ptr.is_null() {
+        return Err("null input pointer".to_string());
+    }
+    if len == 0 {
+        return Ok("");
+    }
+    let slice = std::slice::from_raw_parts(ptr, len);
+    std::str::from_utf8(slice).map_err(|e| format!("invalid UTF-8: {}", e))
+}
+
 unsafe fn from_c_str<'a>(ptr: *const c_char) -> Result<&'a str, String> {
     if ptr.is_null() {
         return Err("null C string pointer".to_string());
@@ -616,139 +642,143 @@ unsafe fn from_c_str<'a>(ptr: *const c_char) -> Result<&'a str, String> {
 
 #[no_mangle]
 pub extern "C" fn graphula_version() -> *const c_char {
+    // Static constant pointer; cannot panic.
     VERSION_CSTR.as_ptr() as *const c_char
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn graphula_validate_json(graph_json: *const c_char) -> *mut c_char {
-    let res = match from_c_str(graph_json) {
+    let res = guard_json(|| match from_c_str(graph_json) {
         Ok(s) => dispatch_validate(s),
         Err(e) => err_json(&e),
-    };
+    });
     to_c_string_ptr(res)
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn graphula_eval_json(request_json: *const c_char) -> *mut c_char {
-    let res = match from_c_str(request_json) {
+    let res = guard_json(|| match from_c_str(request_json) {
         Ok(s) => dispatch_eval(s),
         Err(e) => err_json(&e),
-    };
+    });
     to_c_string_ptr(res)
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn graphula_atlas_json(request_json: *const c_char) -> *mut c_char {
-    let res = match from_c_str(request_json) {
+    let res = guard_json(|| match from_c_str(request_json) {
         Ok(s) => dispatch_atlas(s),
         Err(e) => err_json(&e),
-    };
+    });
     to_c_string_ptr(res)
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn graphula_optimize_json(request_json: *const c_char) -> *mut c_char {
-    let res = match from_c_str(request_json) {
+    let res = guard_json(|| match from_c_str(request_json) {
         Ok(s) => dispatch_optimize(s),
         Err(e) => err_json(&e),
-    };
+    });
     to_c_string_ptr(res)
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn graphula_flip2d_json(request_json: *const c_char) -> *mut c_char {
-    let res = match from_c_str(request_json) {
+    let res = guard_json(|| match from_c_str(request_json) {
         Ok(s) => dispatch_flip2d(s),
         Err(e) => err_json(&e),
-    };
+    });
     to_c_string_ptr(res)
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn graphula_rank_axes_json(request_json: *const c_char) -> *mut c_char {
-    let res = match from_c_str(request_json) {
+    let res = guard_json(|| match from_c_str(request_json) {
         Ok(s) => dispatch_rank_axes(s),
         Err(e) => err_json(&e),
-    };
+    });
     to_c_string_ptr(res)
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn graphula_atlas2d_json(request_json: *const c_char) -> *mut c_char {
-    let res = match from_c_str(request_json) {
+    let res = guard_json(|| match from_c_str(request_json) {
         Ok(s) => dispatch_atlas2d(s),
         Err(e) => err_json(&e),
-    };
+    });
     to_c_string_ptr(res)
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn graphula_transition_json(request_json: *const c_char) -> *mut c_char {
-    let res = match from_c_str(request_json) {
+    let res = guard_json(|| match from_c_str(request_json) {
         Ok(s) => dispatch_transition(s),
         Err(e) => err_json(&e),
-    };
+    });
     to_c_string_ptr(res)
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn graphula_batch_json(request_json: *const c_char) -> *mut c_char {
-    let res = match from_c_str(request_json) {
+    let res = guard_json(|| match from_c_str(request_json) {
         Ok(s) => dispatch_batch(s),
         Err(e) => err_json(&e),
-    };
+    });
     to_c_string_ptr(res)
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn graphula_explain_json(request_json: *const c_char) -> *mut c_char {
-    let res = match from_c_str(request_json) {
+    let res = guard_json(|| match from_c_str(request_json) {
         Ok(s) => dispatch_explain(s),
         Err(e) => err_json(&e),
-    };
+    });
     to_c_string_ptr(res)
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn graphula_calibrate_json(request_json: *const c_char) -> *mut c_char {
-    let res = match from_c_str(request_json) {
+    let res = guard_json(|| match from_c_str(request_json) {
         Ok(s) => dispatch_calibrate(s),
         Err(e) => err_json(&e),
-    };
+    });
     to_c_string_ptr(res)
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn graphula_tune_json(request_json: *const c_char) -> *mut c_char {
-    let res = match from_c_str(request_json) {
+    let res = guard_json(|| match from_c_str(request_json) {
         Ok(s) => dispatch_tune(s),
         Err(e) => err_json(&e),
-    };
+    });
     to_c_string_ptr(res)
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn graphula_tune2d_json(request_json: *const c_char) -> *mut c_char {
-    let res = match from_c_str(request_json) {
+    let res = guard_json(|| match from_c_str(request_json) {
         Ok(s) => dispatch_tune2d(s),
         Err(e) => err_json(&e),
-    };
+    });
     to_c_string_ptr(res)
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn graphula_export_html_json(request_json: *const c_char) -> *mut c_char {
-    let res = match from_c_str(request_json) {
+    let res = guard_json(|| match from_c_str(request_json) {
         Ok(s) => dispatch_export_html(s),
         Err(e) => err_json(&e),
-    };
+    });
     to_c_string_ptr(res)
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn graphula_free_string(ptr: *mut c_char) {
     if !ptr.is_null() {
-        let _ = CString::from_raw(ptr);
+        // Dropping a CString cannot unwind; guard anyway so nothing crosses the ABI.
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            drop(CString::from_raw(ptr));
+        }));
     }
 }
 
@@ -759,6 +789,7 @@ mod wasm_abi {
     use super::*;
 
     fn pack_result(s: String) -> u64 {
+        // Allocation failure aborts (not unwinds) on wasm; no panic path here.
         let mut bytes = s.into_bytes();
         bytes.shrink_to_fit();
         let ptr = bytes.as_mut_ptr() as u32;
@@ -768,148 +799,152 @@ mod wasm_abi {
     }
 
     unsafe fn read_slice(ptr: *const u8, len: usize) -> Result<&'static str, String> {
-        let slice = std::slice::from_raw_parts(ptr, len);
-        std::str::from_utf8(slice).map_err(|e| format!("invalid UTF-8: {}", e))
+        read_utf8(ptr, len)
     }
 
     #[no_mangle]
     pub extern "C" fn graphula_wasm_alloc(len: usize) -> *mut u8 {
-        let mut buf = Vec::<u8>::with_capacity(len);
-        let ptr = buf.as_mut_ptr();
-        std::mem::forget(buf);
-        ptr
+        std::panic::catch_unwind(|| {
+            let mut buf = Vec::<u8>::with_capacity(len);
+            let ptr = buf.as_mut_ptr();
+            std::mem::forget(buf);
+            ptr
+        })
+        .unwrap_or(std::ptr::null_mut())
     }
 
     #[no_mangle]
     pub unsafe extern "C" fn graphula_wasm_free(ptr: *mut u8, len: usize) {
         if !ptr.is_null() {
-            let _ = Vec::from_raw_parts(ptr, len, len);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                drop(Vec::from_raw_parts(ptr, len, len));
+            }));
         }
     }
 
     #[no_mangle]
     pub unsafe extern "C" fn graphula_wasm_validate(ptr: *const u8, len: usize) -> u64 {
-        let out = match read_slice(ptr, len) {
+        let out = guard_json(|| match read_slice(ptr, len) {
             Ok(s) => dispatch_validate(s),
             Err(e) => err_json(&e),
-        };
+        });
         pack_result(out)
     }
 
     #[no_mangle]
     pub unsafe extern "C" fn graphula_wasm_eval(ptr: *const u8, len: usize) -> u64 {
-        let out = match read_slice(ptr, len) {
+        let out = guard_json(|| match read_slice(ptr, len) {
             Ok(s) => dispatch_eval(s),
             Err(e) => err_json(&e),
-        };
+        });
         pack_result(out)
     }
 
     #[no_mangle]
     pub unsafe extern "C" fn graphula_wasm_atlas(ptr: *const u8, len: usize) -> u64 {
-        let out = match read_slice(ptr, len) {
+        let out = guard_json(|| match read_slice(ptr, len) {
             Ok(s) => dispatch_atlas(s),
             Err(e) => err_json(&e),
-        };
+        });
         pack_result(out)
     }
 
     #[no_mangle]
     pub unsafe extern "C" fn graphula_wasm_optimize(ptr: *const u8, len: usize) -> u64 {
-        let out = match read_slice(ptr, len) {
+        let out = guard_json(|| match read_slice(ptr, len) {
             Ok(s) => dispatch_optimize(s),
             Err(e) => err_json(&e),
-        };
+        });
         pack_result(out)
     }
 
     #[no_mangle]
     pub unsafe extern "C" fn graphula_wasm_flip2d(ptr: *const u8, len: usize) -> u64 {
-        let out = match read_slice(ptr, len) {
+        let out = guard_json(|| match read_slice(ptr, len) {
             Ok(s) => dispatch_flip2d(s),
             Err(e) => err_json(&e),
-        };
+        });
         pack_result(out)
     }
 
     #[no_mangle]
     pub unsafe extern "C" fn graphula_wasm_rank_axes(ptr: *const u8, len: usize) -> u64 {
-        let out = match read_slice(ptr, len) {
+        let out = guard_json(|| match read_slice(ptr, len) {
             Ok(s) => dispatch_rank_axes(s),
             Err(e) => err_json(&e),
-        };
+        });
         pack_result(out)
     }
 
     #[no_mangle]
     pub unsafe extern "C" fn graphula_wasm_atlas2d(ptr: *const u8, len: usize) -> u64 {
-        let out = match read_slice(ptr, len) {
+        let out = guard_json(|| match read_slice(ptr, len) {
             Ok(s) => dispatch_atlas2d(s),
             Err(e) => err_json(&e),
-        };
+        });
         pack_result(out)
     }
 
     #[no_mangle]
     pub unsafe extern "C" fn graphula_wasm_transition(ptr: *const u8, len: usize) -> u64 {
-        let out = match read_slice(ptr, len) {
+        let out = guard_json(|| match read_slice(ptr, len) {
             Ok(s) => dispatch_transition(s),
             Err(e) => err_json(&e),
-        };
+        });
         pack_result(out)
     }
 
     #[no_mangle]
     pub unsafe extern "C" fn graphula_wasm_batch(ptr: *const u8, len: usize) -> u64 {
-        let out = match read_slice(ptr, len) {
+        let out = guard_json(|| match read_slice(ptr, len) {
             Ok(s) => dispatch_batch(s),
             Err(e) => err_json(&e),
-        };
+        });
         pack_result(out)
     }
 
     #[no_mangle]
     pub unsafe extern "C" fn graphula_wasm_explain(ptr: *const u8, len: usize) -> u64 {
-        let out = match read_slice(ptr, len) {
+        let out = guard_json(|| match read_slice(ptr, len) {
             Ok(s) => dispatch_explain(s),
             Err(e) => err_json(&e),
-        };
+        });
         pack_result(out)
     }
 
     #[no_mangle]
     pub unsafe extern "C" fn graphula_wasm_calibrate(ptr: *const u8, len: usize) -> u64 {
-        let out = match read_slice(ptr, len) {
+        let out = guard_json(|| match read_slice(ptr, len) {
             Ok(s) => dispatch_calibrate(s),
             Err(e) => err_json(&e),
-        };
+        });
         pack_result(out)
     }
 
     #[no_mangle]
     pub unsafe extern "C" fn graphula_wasm_tune(ptr: *const u8, len: usize) -> u64 {
-        let out = match read_slice(ptr, len) {
+        let out = guard_json(|| match read_slice(ptr, len) {
             Ok(s) => dispatch_tune(s),
             Err(e) => err_json(&e),
-        };
+        });
         pack_result(out)
     }
 
     #[no_mangle]
     pub unsafe extern "C" fn graphula_wasm_tune2d(ptr: *const u8, len: usize) -> u64 {
-        let out = match read_slice(ptr, len) {
+        let out = guard_json(|| match read_slice(ptr, len) {
             Ok(s) => dispatch_tune2d(s),
             Err(e) => err_json(&e),
-        };
+        });
         pack_result(out)
     }
 
     #[no_mangle]
     pub unsafe extern "C" fn graphula_wasm_export_html(ptr: *const u8, len: usize) -> u64 {
-        let out = match read_slice(ptr, len) {
+        let out = guard_json(|| match read_slice(ptr, len) {
             Ok(s) => dispatch_export_html(s),
             Err(e) => err_json(&e),
-        };
+        });
         pack_result(out)
     }
 }
@@ -1214,5 +1249,102 @@ mod tests {
             sym_graph, jsonl_str
         ));
         assert_eq!(batch_records, batch_jsonl);
+    }
+
+    fn call_json(f: unsafe extern "C" fn(*const c_char) -> *mut c_char, req: &str) -> String {
+        let c = CString::new(req).unwrap();
+        unsafe {
+            let p = f(c.as_ptr());
+            assert!(!p.is_null());
+            let out = CStr::from_ptr(p).to_str().unwrap().to_string();
+            graphula_free_string(p);
+            out
+        }
+    }
+
+    #[test]
+    fn guard_json_converts_panic_to_error_envelope() {
+        let out = guard_json(|| -> String { panic!("boom") });
+        let v = parse_json(&out).unwrap();
+        match &v {
+            JsonValue::Object(m) => {
+                assert_eq!(m.get("ok"), Some(&JsonValue::Bool(false)));
+                assert!(matches!(m.get("error"), Some(JsonValue::Str(e)) if e.contains("panic")));
+            }
+            _ => panic!("not an object"),
+        }
+        assert_eq!(guard_json(|| "fine".to_string()), "fine");
+    }
+
+    #[test]
+    fn free_string_tolerates_null() {
+        unsafe { graphula_free_string(std::ptr::null_mut()) };
+    }
+
+    #[test]
+    fn read_utf8_rejects_null_and_handles_empty() {
+        unsafe {
+            assert!(read_utf8(std::ptr::null(), 0).is_err());
+            assert!(read_utf8(std::ptr::null(), 8).is_err());
+            let b = b"x";
+            assert_eq!(read_utf8(b.as_ptr(), 0), Ok(""));
+            assert_eq!(read_utf8(b.as_ptr(), 1), Ok("x"));
+            assert!(read_utf8([0xffu8].as_ptr(), 1).is_err());
+        }
+    }
+
+    fn max_cells_req(max_cells: &str) -> (String, String) {
+        let brand = include_str!("../../../fixtures/brand-impersonation.json");
+        let jsonl = include_str!("../../../fixtures/brand-impersonation-labeled.jsonl");
+        let jsonl_str = JsonValue::Str(jsonl.to_string()).to_compact_string();
+        let atlas = format!(
+            r#"{{"graph":{},"axis_x":"impersonation_threshold","axis_y":"visual_weight","outputs":["verdict"],"max_cells":{}}}"#,
+            brand, max_cells
+        );
+        let tune = format!(
+            r#"{{"graph":{},"axis_x":"impersonation_threshold","axis_y":"visual_weight","output":"verdict","positive":"impersonation","jsonl":{},"max_cells":{}}}"#,
+            brand, jsonl_str, max_cells
+        );
+        (atlas, tune)
+    }
+
+    #[test]
+    fn max_cells_rejects_out_of_range_values() {
+        let huge = "170141183460469231731687303715884105727";
+        let atlas_over = (graphula_core::MAX_CELLS_CEILING + 1).to_string();
+        let tune_over = (graphula_core::MAX_TUNE_CELLS_CEILING + 1).to_string();
+        let neg_huge = "-170141183460469231731687303715884105727";
+        let mut outs = Vec::new();
+        for v in ["-1", huge, neg_huge, atlas_over.as_str()] {
+            outs.push((v, call_json(graphula_atlas2d_json, &max_cells_req(v).0)));
+        }
+        for v in ["-1", huge, neg_huge, tune_over.as_str()] {
+            outs.push((v, call_json(graphula_tune2d_json, &max_cells_req(v).1)));
+        }
+        for (v, out) in outs {
+            assert!(
+                out.contains("\"ok\":false") && out.contains("max_cells"),
+                "max_cells={} got: {}",
+                v,
+                out
+            );
+        }
+    }
+
+    #[test]
+    fn max_cells_at_ceiling_is_accepted() {
+        let atlas = max_cells_req(&graphula_core::MAX_CELLS_CEILING.to_string()).0;
+        let tune = max_cells_req(&graphula_core::MAX_TUNE_CELLS_CEILING.to_string()).1;
+        assert!(call_json(graphula_atlas2d_json, &atlas).contains("\"ok\":true"));
+        assert!(call_json(graphula_tune2d_json, &tune).contains("\"ok\":true"));
+    }
+
+    #[test]
+    fn max_cells_null_uses_endpoint_default() {
+        // null means "use the endpoint default": 2048 for atlas2d, 1 << 20 for tune2d.
+        let atlas = max_cells_req("null").0;
+        let tune = max_cells_req("null").1;
+        assert!(call_json(graphula_atlas2d_json, &atlas).contains("\"ok\":true"));
+        assert!(call_json(graphula_tune2d_json, &tune).contains("\"ok\":true"));
     }
 }

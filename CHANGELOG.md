@@ -36,6 +36,9 @@ All notable changes to Graphula are recorded in this file.
 - `graphula-ir` JSON parser: `\uXXXX` escapes must be exactly four ASCII hex digits; a signed form such as `\u+041` is now rejected instead of decoding as `A`.
 - Acceptance gates: the `--oracle` stub is referenced by a path relative to the repository root, so `sh hack/ci.sh` works from a checkout path containing spaces; inline Python runs with `-I -B` so files at the repository root cannot shadow the standard library.
 
+### Security
+- `crates/graphula-core` (`html.rs`): HTML-escape every inspector field at the `innerHTML` sink in all four exported pages (`export-html` 1D/2D, `tune --html`, `tune2d --html`). Output ids, branch ids, `citations`, and labeled record ids from untrusted graphs or JSONL could previously inject script into an exported page when opened in a browser; `json_escape` only protected the enclosing `<script>` element. Regression test `html_inspectors_escape_untrusted_strings_at_innerhtml_sink`.
+
 ## [0.1.0] — 2026-11-30
 
 First public tagged release (`M0`–`M5` verified locally via `sh hack/ci.sh` and in GitHub Actions on Linux, macOS, and `wasm32`).

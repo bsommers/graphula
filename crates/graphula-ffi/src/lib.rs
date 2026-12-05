@@ -12,7 +12,7 @@ use graphula_ir::{parse_json, FormulaGraph, JsonValue, Outcome, Rational};
 
 pub use m4::{
     dispatch_atlas2d, dispatch_batch, dispatch_calibrate, dispatch_explain, dispatch_export_html,
-    dispatch_transition, dispatch_tune, dispatch_tune2d,
+    dispatch_optimize2d, dispatch_transition, dispatch_tune, dispatch_tune2d,
 };
 
 const VERSION_CSTR: &[u8] = concat!(env!("CARGO_PKG_VERSION"), "\0").as_bytes();
@@ -683,6 +683,15 @@ pub unsafe extern "C" fn graphula_optimize_json(request_json: *const c_char) -> 
 }
 
 #[no_mangle]
+pub unsafe extern "C" fn graphula_optimize2d_json(request_json: *const c_char) -> *mut c_char {
+    let res = guard_json(|| match from_c_str(request_json) {
+        Ok(s) => dispatch_optimize2d(s),
+        Err(e) => err_json(&e),
+    });
+    to_c_string_ptr(res)
+}
+
+#[no_mangle]
 pub unsafe extern "C" fn graphula_flip2d_json(request_json: *const c_char) -> *mut c_char {
     let res = guard_json(|| match from_c_str(request_json) {
         Ok(s) => dispatch_flip2d(s),
@@ -853,6 +862,15 @@ mod wasm_abi {
     pub unsafe extern "C" fn graphula_wasm_optimize(ptr: *const u8, len: usize) -> u64 {
         let out = guard_json(|| match read_slice(ptr, len) {
             Ok(s) => dispatch_optimize(s),
+            Err(e) => err_json(&e),
+        });
+        pack_result(out)
+    }
+
+    #[no_mangle]
+    pub unsafe extern "C" fn graphula_wasm_optimize2d(ptr: *const u8, len: usize) -> u64 {
+        let out = guard_json(|| match read_slice(ptr, len) {
+            Ok(s) => dispatch_optimize2d(s),
             Err(e) => err_json(&e),
         });
         pack_result(out)
@@ -1390,5 +1408,60 @@ mod tests {
         let tune = max_cells_req("null").1;
         assert!(call_json(graphula_atlas2d_json, &atlas).contains("\"ok\":true"));
         assert!(call_json(graphula_tune2d_json, &tune).contains("\"ok\":true"));
+    }
+
+    #[test]
+    fn enriched_atlas2d_optimize2d_and_3d_export_work() {
+        let tax = include_str!("../../../fixtures/us-tax-2024.json");
+        let a2d_req = format!(
+            r#"{{"graph":{},"axis_x":"salary","min_x":"0","max_x":"200000","axis_y":"pretax_401k","min_y":"0","max_y":"23000","circumstances":{{"filing_status":"single"}},"outputs":["total_tax","net_cash"]}}"#,
+            tax
+        );
+        let a2d_res = dispatch_atlas2d(&a2d_req);
+        assert!(
+            a2d_res.contains("\"ok\":true")
+                && a2d_res.contains("\"vertices\":[")
+                && a2d_res.contains("\"adjacencies\":[")
+                && a2d_res.contains("\"ax\":")
+                && a2d_res.contains("\"area_fraction\":"),
+            "got: {}",
+            a2d_res
+        );
+
+        let opt2d_req = format!(
+            r#"{{"graph":{},"axis_x":"salary","min_x":"0","max_x":"200000","axis_y":"pretax_401k","min_y":"0","max_y":"23000","objective":"net_cash","direction":"maximize","circumstances":{{"filing_status":"single"}},"outputs":["total_tax","net_cash"]}}"#,
+            tax
+        );
+        let opt2d_res = call_json(graphula_optimize2d_json, &opt2d_req);
+        assert!(
+            opt2d_res.contains("\"ok\":true") && opt2d_res.contains("\"optimal_at\":"),
+            "got: {}",
+            opt2d_res
+        );
+
+        let h3d_req = format!(
+            r#"{{"mode":"atlas2d_3d","graph":{},"axis_x":"salary","min_x":"0","max_x":"200000","axis_y":"pretax_401k","min_y":"0","max_y":"23000","circumstances":{{"filing_status":"single"}},"outputs":["total_tax"],"z_output":"total_tax"}}"#,
+            tax
+        );
+        let h3d_res = dispatch_export_html(&h3d_req);
+        assert!(
+            h3d_res.contains("\"ok\":true") && h3d_res.contains("#version 300 es"),
+            "got: {}",
+            &h3d_res[..h3d_res.len().min(300)]
+        );
+
+        let brand = include_str!("../../../fixtures/brand-impersonation.json");
+        let jsonl = include_str!("../../../fixtures/brand-impersonation-labeled.jsonl");
+        let jsonl_str = JsonValue::Str(jsonl.to_string()).to_compact_string();
+        let t3d_req = format!(
+            r#"{{"mode":"tune2d_3d","graph":{},"axis_x":"impersonation_threshold","axis_y":"visual_weight","output":"verdict","positive":"impersonation","jsonl":{}}}"#,
+            brand, jsonl_str
+        );
+        let t3d_res = dispatch_export_html(&t3d_req);
+        assert!(
+            t3d_res.contains("\"ok\":true") && t3d_res.contains("#version 300 es"),
+            "got: {}",
+            &t3d_res[..t3d_res.len().min(300)]
+        );
     }
 }

@@ -11,7 +11,7 @@
   <a href="LICENSE"><img alt="License: Apache-2.0" src="assets/badge-license.svg"></a>
   <a href="Cargo.toml"><img alt="Rust 2021 · Zero Dependencies" src="assets/badge-deps.svg"></a>
   <a href="spec/graphula-v1.md"><img alt="IR: graphula/v1" src="assets/badge-ir.svg"></a>
-  <a href="https://github.com/VeronAImars/graphula/releases/tag/v0.1.0"><img alt="Release: v0.1.0" src="assets/badge-status.svg"></a>
+  <a href="CHANGELOG.md"><img alt="Release: v0.2.0" src="assets/badge-status.svg"></a>
 </p>
 
 <p align="center">
@@ -21,7 +21,9 @@
   <a href="#how-it-works">Architecture</a> ·
   <a href="#quick-start">Quick Start</a> ·
   <a href="#cli-reference">CLI</a> ·
-  <a href="docs/user/README.md">Docs</a>
+  <a href="docs/README.md">Docs</a> ·
+  <a href="docs/diagrams/README.md">Diagrams</a> ·
+  <a href="docs/3d-visualization.md">3D Studio</a>
 </p>
 
 ---
@@ -211,7 +213,7 @@ Three clean-room synthetic domain packs ship in [`fixtures/`](fixtures/) to demo
 | `graphula batch <graph.json> --input ...` | Deterministic JSONL batch evaluator with `--compare <b.json>` category migration matrix and drift ledger |
 | `graphula calibrate <graph.json> --input ...` | Ground-truth JSONL confusion matrix, branch FP/FN blame, error-margin forensics, and `--compare` diff |
 | `graphula tune <graph.json> --input ...` | Exact continuous 1D sweep over any threshold or weight for optimal safe intervals, Pareto frontier & `--html` |
-| `graphula tune2d <graph.json> --input ...` | Exact 2D joint parameter arrangement (e.g. threshold × weight) with optimal safe polygons, the regions they form and the records that change class at each border, Pareto frontier & `--html` heatmap |
+| `graphula tune2d <graph.json> --input ...` | Exact 2D joint parameter arrangement (e.g. threshold × weight) with optimal safe polygons, connected constant-classification regions & boundary records, Pareto frontier, `--html` 2D heatmap & `--html-3d` WebGL2 relief |
 
 </details>
 
@@ -222,7 +224,7 @@ Three clean-room synthetic domain packs ship in [`fixtures/`](fixtures/) to demo
 |---|---|
 | `graphula verify <graph.json> --oracle ...` | Differentially verify discretized witness points against any external `graphula.witness/v1` oracle |
 | `graphula probe --oracle ...` | Adaptively bisect a black-box external oracle across `[min, max]` (with optional `--grid <step>`) |
-| `graphula export-html <graph.json> ...` | Export a zero-CDN single-file interactive HTML+SVG explorer (1D curve+cliffs, 2D polygons, flip arrows) |
+| `graphula export-html <graph.json> ...` | Export a zero-CDN single-file interactive HTML+SVG explorer (1D curve+cliffs, 2D polygons, flip arrows) or WebGL2 3D landscape (`--3d [--z-output]`) |
 | `graphula version` | Print Graphula version and supported IR / witness schemas |
 
 </details>
@@ -237,15 +239,16 @@ Three clean-room synthetic domain packs ship in [`fixtures/`](fixtures/) to demo
 | `crates/graphula-core/` | 1D & 2D piecewise-affine discretizer, optimizer, counterfactuals, transitions, calibration, tuning, oracle client, HTML export |
 | `crates/graphula-cli/` | `graphula` CLI binary (21 commands, human decimal+exact formatting, canonical `--json`) |
 | [`bindings/go/`](bindings/go/README.md) | **Primary SDK:** zero-dependency, `CGO_ENABLED=0` Go `GraphBuilder` DSL + CLI client across all 21 commands |
-| `crates/graphula-ffi/` | Zero-dependency C ABI (`include/graphula.h`) and `wasm32` linear-memory exports across 14 JSON endpoints |
+| `crates/graphula-ffi/` | Zero-dependency C ABI (`include/graphula.h`) and `wasm32` linear-memory exports across 15 JSON endpoints (including `optimize2d`, `flip2d`, `atlas2d_3d`, and `tune2d_3d`) |
 | `bindings/python/` | Secondary/optional stdlib Python 3 `GraphBuilder` DSL + `ctypes` FFI wrapper (`graphula.py`) |
+| [`viz/`](docs/3d-visualization.md) | Zero-CDN Live Interactive WASM 3D Studio powered directly by `graphula_ffi.wasm` and WebGL2 (`hack/build-viz.sh`) |
 | `fixtures/` | Synthetic reference domain packs (taxes/CraneQ parity, 8-signal web categorization, brand impersonation) |
-| [`docs/`](docs/user/README.md) | [Pareto-Wall Case Study](docs/case-study-pareto-wall.md), user guides ([quickstart](docs/user/quickstart.md), [concepts](docs/user/concepts.md), [limitations](docs/user/limitations.md)), [DESIGN.md](docs/DESIGN.md), and [PHASES.md](docs/PHASES.md) |
+| [`docs/`](docs/README.md) | [Documentation Hub](docs/README.md), [Diagrams (ASCII/Mermaid/draw.io)](docs/diagrams/README.md), [3D Visualization](docs/3d-visualization.md), [Pareto-Wall Case Study](docs/case-study-pareto-wall.md), [User Guides](docs/user/README.md), [DESIGN.md](docs/DESIGN.md), and [PHASES.md](docs/PHASES.md) |
 | [`hack/ci.sh`](hack/ci.sh) | Single commit gate (`cargo fmt`, `cargo test`, `bindings/go` `gofmt`/`go vet`/`CGO_ENABLED=0 go test`, `M0`–`M7` acceptance gates, DCO) mirrored by [`.github/workflows/ci.yml`](.github/workflows/ci.yml), plus [`hack/bench.sh`](hack/bench.sh) release benchmarks |
 
 ## Maturity & boundaries
 
-Graphula **[v0.1.0](https://github.com/VeronAImars/graphula/releases/tag/v0.1.0)** ships milestones `M0`–`M5` (verified locally via `sh hack/ci.sh` and in GitHub Actions across Linux, macOS, and `wasm32`). No prebuilt binary installer, PyPI wheel, or crates.io package is published yet — build directly offline from source or explore the [live demos](https://veronaimars.github.io/graphula/). See [ROADMAP.md](ROADMAP.md) for milestone history, [docs/PHASES.md](docs/PHASES.md) for verified acceptance evidence, and [docs/user/limitations.md](docs/user/limitations.md) for current fail-closed boundaries.
+Graphula **[v0.2.0](CHANGELOG.md)** ships milestones `M0`–`M7` (Go primary SDK, randomized differential harness, M7 arrangement dual-graph tuning & connected regions, Bil reference kernel, security & ABI hardening, zero-CDN WebGL2 3D visualization & WASM Studio, and full multi-format docs, verified locally via `sh hack/ci.sh` across Rust, `wasm32`, Go, and `M0`–`M7` acceptance gates). No prebuilt binary installer, PyPI wheel, or crates.io package is published yet — build directly offline from source or explore the [live demos](https://veronaimars.github.io/graphula/). See [ROADMAP.md](ROADMAP.md) for milestone history, [docs/PHASES.md](docs/PHASES.md) for verified acceptance evidence, and [docs/user/limitations.md](docs/user/limitations.md) for current fail-closed boundaries.
 
 ## Contributing & license
 

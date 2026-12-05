@@ -14,7 +14,7 @@ Graphula is a deterministic, zero-dependency formula-graph discretization engine
 
 ## Supported versions
 
-Graphula `v0.1.0` (`main`, milestones `M0`–`M5`) is actively maintained. Security fixes land on `main` and ship in the next tagged release.
+Graphula `v0.2.0` (`main`, milestones `M0`–`M7`) is actively maintained. Security fixes land on `main` and ship in the next tagged release.
 
 ## Reporting a vulnerability
 

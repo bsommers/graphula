@@ -39,6 +39,11 @@ All notable changes to Graphula are recorded in this file.
 ### Security
 - `crates/graphula-core` (`html.rs`): HTML-escape every inspector field at the `innerHTML` sink in all four exported pages (`export-html` 1D/2D, `tune --html`, `tune2d --html`). Output ids, branch ids, `citations`, and labeled record ids from untrusted graphs or JSONL could previously inject script into an exported page when opened in a browser; `json_escape` only protected the enclosing `<script>` element. Regression test `html_inspectors_escape_untrusted_strings_at_innerhtml_sink`.
 
+- `and` and `or` in the regime engine (`atlas`, `atlas2d`, and every command built on them) now evaluate left to right, as the direct point evaluator always has. Before this fix, an operand that was `unresolved` or `outside_scope` could override an earlier operand that had already decided the result, so `atlas` and `eval` could disagree at the same point, and the answer of `eval --axis` at a fixed point could change with the sweep window. A regime also listed the active branches and citations of operands that were never consulted. It now lists only those of the operands that were consulted, as `eval` does, so some regimes list fewer than before. `spec/graphula-v1.md` states the rule under "Outcomes in conditions".
+- `graphula-core` oracle client: requests are now written on a separate thread while stdout and stderr are drained concurrently, so large `verify`/`probe` batches can no longer deadlock on a full pipe.
+- Oracle invocations are bounded: a 60 s wall-clock timeout and a 64 MiB stdout cap (1 MiB stderr); the oracle process is killed and an error returned when either is exceeded.
+- `probe --max-depth` is rejected above a hard ceiling of 16, and `--grid` span arithmetic is checked (an overflow now returns an error instead of panicking in debug or wrapping in release).
+
 ## [0.1.0] — 2026-11-30
 
 First public tagged release (`M0`–`M5` verified locally via `sh hack/ci.sh` and in GitHub Actions on Linux, macOS, and `wasm32`).

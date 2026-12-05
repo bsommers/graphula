@@ -55,7 +55,7 @@ fi
 )
 
 echo "==> [ci] 5. acceptance manifest dispatch and skeleton honesty"
-python3 - "$ROOT" <<'PY'
+python3 -I -B - "$ROOT" <<'PY'
 import json, os, re, subprocess, sys
 
 root = sys.argv[1]
@@ -116,7 +116,7 @@ else
   echo "  no commits yet; skipping commit-history DCO check"
 fi
 
-echo "==> [ci] 6. optional bil reference model (skipped without a bil binary)"
+echo "==> [ci] 7. optional bil reference model (skipped without a bil binary)"
 sh hack/bil.sh
 
 echo "==> [ci] GREEN"

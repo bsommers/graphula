@@ -56,6 +56,9 @@ pub use tune2d::{
 };
 
 #[cfg(test)]
+mod input_validation_tests;
+
+#[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
 
@@ -1258,7 +1261,6 @@ mod tests {
         assert!(!html.contains("http://") && !html.contains("https://"));
     }
 
-<<<<<<< HEAD
     #[test]
     fn defaulted_inputs_and_strict_missing_distinguish_absent_from_stated() {
         let json = r#"{

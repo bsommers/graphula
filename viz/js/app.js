@@ -266,13 +266,21 @@ class StudioApp {
 
     // Flip start point controls if counterfactual preset
     if (p.flip) {
+      const pmX = (graph.params || []).find((pm) => pm.name === this.runtime.axisX);
+      const pmY = (graph.params || []).find((pm) => pm.name === this.runtime.axisY);
+      const xMin = pmX?.min != null ? ratToNum(pmX.min) : 0;
+      const xMax = pmX?.max != null ? ratToNum(pmX.max) : 100;
+      const yMin = pmY?.min != null ? ratToNum(pmY.min) : 0;
+      const yMax = pmY?.max != null ? ratToNum(pmY.max) : 100;
+      const xStep = (xMax - xMin) >= 40 ? 1 : 0.5;
+      const yStep = (yMax - yMin) >= 40 ? 1 : 0.5;
       const flipCard = make('div', 'ctrl-card');
       flipCard.appendChild(make('div', 'ctrl-title', 'Counterfactual Start Point'));
-      flipCard.appendChild(this._rangeField(this.runtime.axisX, 0, 100, 1, this.runtime.flipAtX, (v) => {
+      flipCard.appendChild(this._rangeField(this.runtime.axisX, xMin, xMax, xStep, this.runtime.flipAtX, (v) => {
         this.runtime.flipAtX = Number(v);
         this.scheduleRecompute();
       }));
-      flipCard.appendChild(this._rangeField(this.runtime.axisY, 0, 100, 1, this.runtime.flipAtY, (v) => {
+      flipCard.appendChild(this._rangeField(this.runtime.axisY, yMin, yMax, yStep, this.runtime.flipAtY, (v) => {
         this.runtime.flipAtY = Number(v);
         this.scheduleRecompute();
       }));

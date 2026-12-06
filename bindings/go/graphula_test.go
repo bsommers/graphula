@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	graphula "github.com/veronaimars/graphula/bindings/go"
+	graphula "github.com/graphula-io/graphula/bindings/go"
 )
 
 func repoRoot(t *testing.T) string {

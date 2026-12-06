@@ -42,5 +42,41 @@ echo "==> [viz] 3. export standalone zero-CDN 3D HTML scenes"
   --3d --z-output composite_risk \
   --out viz/exports/categorization-flip-3d.html
 
+"$CLI" export-html fixtures/saas-tiered-pricing.json \
+  --axis-x api_calls_k --min-x 0 --max-x 5000 \
+  --axis-y seats --min-y 1 --max-y 500 \
+  -c region=us -c billing_cycle=monthly -c contract_tier=auto \
+  -p storage_gb=500 \
+  --output effective_monthly_cost --output recommended_plan --output growth_seat_credit --output billing_flags \
+  --3d --z-output effective_monthly_cost \
+  --out viz/exports/saas-pricing-3d.html
+
+"$CLI" export-html fixtures/enclave-accelerator-budget.json \
+  --axis-x inner_dim_k --min-x 1 --max-x 64 \
+  --axis-y cycle_budget --min-y 100 --max-y 4000 \
+  -c tile_shape=8x8 -c capability_level=io_bounded -c target_fabric=compact_fpga \
+  -p sram_pages=4 -p output_bytes=256 \
+  --output cycle_headroom --output tile_cycle_cost --output ratification_verdict --output enclave_tags \
+  --3d --z-output cycle_headroom \
+  --out viz/exports/enclave-budget-3d.html
+
+"$CLI" export-html fixtures/relu-2d-safety.json \
+  --axis-x x1 --min-x -10 --max-x 10 \
+  --axis-y x2 --min-y -10 --max-y 10 \
+  -c shield_mode=active -p safety_margin=0 \
+  --output unsafe_logit --output verdict --output active_neurons \
+  --flip-at-x 8 --flip-at-y 0 --weight-x 1 --weight-y 1 --step 1/2 \
+  --target "verdict==safe" \
+  --3d --z-output unsafe_logit \
+  --out viz/exports/relu-safety-3d.html
+
+"$CLI" export-html fixtures/tropical-grobner-fan.json \
+  --axis-x wx --min-x -6 --max-x 6 \
+  --axis-y wy --min-y -6 --max-y 6 \
+  -p c_shift=0 \
+  --output trop_val --output initial_monomial \
+  --3d --z-output trop_val \
+  --out viz/exports/tropical-grobner-3d.html
+
 echo "==> [viz] READY: serve repo root (e.g. python3 -m http.server -d viz 8080)"
 ls -lh viz/assets/graphula_ffi.wasm viz/exports/*.html
